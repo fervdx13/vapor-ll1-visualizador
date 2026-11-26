@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VAPOR-LL(1) // Visualizador Sintáctico Predictivo</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚡</text></svg>">
+</head>
+<body>
+
+  <!-- Elementos de Atmósfera Vaporwave / Retro-Futurista -->
+  <div class="retro-perspective-grid"></div>
+  <div class="scanlines"></div>
+
+  <!-- Contenedor Principal de la Aplicación -->
+  <div class="app-container">
+
+    <!-- Encabezado Principal de Neón -->
+    <header class="vapor-header">
+      <div class="brand-wrapper">
+        <div class="brand-icon">⚡</div>
+        <div class="brand-info">
+          <h1 class="title-main">VAPOR-LL(1)</h1>
+          <div class="title-sub">
+            <span>Visualizador Sintáctico Predictivo</span>
+            <span class="badge-version">v2.0 PRO</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="toggle-sound" class="btn-vapor-toggle active" title="Alternar Efectos de Audio Synth">
+          <span class="sound-icon">🔊</span> AUDIO: ON
+        </button>
+      </div>
+    </header>
+
+    <!-- Fila 1: Entrada de Gramática y Análisis de Símbolos / FIRST-FOLLOW -->
+    <div class="vapor-grid">
+
+      <!-- Panel 1: Editor de Gramática y Ejemplos Precargados -->
+      <section class="glass-panel">
+        <div class="panel-header">
+          <h2 class="panel-title">
+            <span class="icon">💾</span> 1. ENTRADA DE GRAMÁTICA (GLC)
+          </h2>
+        </div>
+
+        <div class="panel-body">
+          <div class="form-group">
+            <label for="example-select" class="form-label">Ejemplos Precargados:</label>
+            <select id="example-select" class="vapor-select">
+              <option value="ex1">Ejemplo 1: Expresiones Aritméticas (Clásico LL(1))</option>
+              <option value="ex2">Ejemplo 2: Cadenas Balanceadas aⁿbⁿ (a y b)</option>
+              <option value="ex3">Ejemplo 3: Gramática con Conflicto LL(1) (Detección de Error)</option>
+            </select>
+          </div>
+
+          <!-- Barra de inserción de símbolos de gramática -->
+          <div class="quick-symbols-bar">
+            <span class="bar-label">Insertar:</span>
+            <button type="button" class="btn-insert-symbol" data-sym="ε" title="Símbolo Vacío (Épsilon)">ε</button>
+            <button type="button" class="btn-insert-symbol" data-sym=" -> " title="Flecha de Producción">-></button>
+            <button type="button" class="btn-insert-symbol" data-sym=" | " title="Alternativa">|</button>
+            <button type="button" class="btn-insert-symbol" data-sym="'" title="Prima (E', T')">'</button>
+            <button type="button" class="btn-insert-symbol" data-sym="id" title="Identificador">id</button>
+          </div>
+
+          <div class="form-group editor-wrapper">
+            <label for="grammar-input" class="form-label">Producciones (Una por línea o con '|'):</label>
+            <textarea id="grammar-input" class="vapor-textarea" spellcheck="false" placeholder="E -> T E&#10;E' -> + T E' | ε&#10;T -> F T'&#10;T' -> * F T' | ε&#10;F -> ( E ) | id"></textarea>
+          </div>
+
+          <button id="rebuild-grammar-btn" class="btn-action-primary">
+            <span>⚡ REGENERAR MATRIZ LL(1)</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Panel 2: Clasificación de Símbolos y Conjuntos FIRST / FOLLOW -->
+      <section class="glass-panel">
+        <div class="panel-header">
+          <h2 class="panel-title">
+            <span class="icon">🔮</span> 2. SÍMBOLOS & CONJUNTOS FIRST / FOLLOW
+          </h2>
+        </div>
+
+        <div class="panel-body">
+          <!-- Clasificación de Símbolos en Insignias -->
+          <div class="symbols-dashboard">
+            <div class="symbol-group">
+              <span class="sym-label vn">No Terminales (VN):</span>
+              <div id="vn-badges" class="badges-flow"></div>
+            </div>
+            <div class="symbol-group">
+              <span class="sym-label vt">Terminales (VT):</span>
+              <div id="vt-badges" class="badges-flow"></div>
+            </div>
+            <div class="symbol-group">
+              <span class="sym-label start">Inicio & Marcador:</span>
+              <div id="start-symbol-badge" class="badges-flow"></div>
+            </div>
+          </div>
+
+          <!-- Producciones Numeradas -->
+          <div class="form-group">
+            <label class="form-label">Reglas Numeradas de la Gramática:</label>
+            <div id="productions-list" class="productions-box"></div>
+          </div>
+
+          <!-- Tabla de Conjuntos FIRST y FOLLOW -->
+          <div class="form-group">
+            <label class="form-label">Conjuntos Predictivos:</label>
+            <div class="table-responsive">
+              <table class="styled-table">
+                <thead>
+                  <tr>
+                    <th>No Terminal (A)</th>
+                    <th>Producciones</th>
+                    <th>FIRST(A)</th>
+                    <th>FOLLOW(A)</th>
+                  </tr>
+                </thead>
+                <tbody id="first-follow-tbody">
+                  <!-- Se llena dinámicamente -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+    </div>
+
+    <!-- Fila 2: Alertas de Conflicto y Matriz Predictiva M[A, a] -->
+    <section class="glass-panel">
+      <div class="panel-header">
+        <h2 class="panel-title">
+          <span class="icon">📐</span> 3. MATRIZ DE ANÁLISIS PREDICTIVO M[A, a]
+        </h2>
+      </div>
+
+      <div class="panel-body">
+        <!-- Banner de Alerta de Conflictos -->
+        <div id="conflict-alert-box" class="status-banner hidden">
+          <!-- Se llena dinámicamente -->
+        </div>
+
+        <!-- Tabla de la Matriz Predictiva -->
+        <div id="matrix-table-container">
+          <!-- Se llena dinámicamente -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Fila 3: Simulador Interactivo de Análisis Sintáctico Descendente -->
+    <section class="glass-panel">
+      <div class="panel-header">
+        <h2 class="panel-title">
+          <span class="icon">🕹️</span> 4. SIMULADOR PASO A PASO (PILA, ENTRADA Y ACCIONES)
+        </h2>
+      </div>
+
+      <div class="panel-body simulator-section">
+
+        <!-- Entrada de Cadena y Chips de Acceso Rápido -->
+        <div class="sim-input-row">
+          <div class="input-with-chips">
+            <label for="input-string" class="form-label">Cadena a Validar:</label>
+            <input type="text" id="input-string" class="vapor-input-text" spellcheck="false" placeholder="Introduce una cadena, ej: id + id * id">
+            
+            <div class="chips-container">
+              <span class="chips-label">Pruebas Rápidas:</span>
+              <div id="test-chips-container" class="badges-flow"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Barra de Control de Simulación -->
+        <div class="sim-controls-toolbar">
+          <div class="sim-buttons-group">
+            <button id="btn-prev-step" class="btn-sim" title="Retroceder un paso">
+              <span>◀ Paso Anterior</span>
+            </button>
+            <button id="btn-next-step" class="btn-sim btn-sim-next" title="Avanzar un paso en la derivación">
+              <span>▶ Paso Siguiente</span>
+            </button>
+            <button id="btn-run-all" class="btn-sim" title="Ejecutar análisis completo hasta el veredicto">
+              <span>⏩ Ejecutar Todo</span>
+            </button>
+            <button id="btn-autoplay" class="btn-sim btn-sim-autoplay" title="Iniciar/Pausar animación automática">
+              <span class="icon">▶</span> AUTO-PLAY
+            </button>
+            <button id="btn-reset-sim" class="btn-sim" title="Reiniciar análisis al inicio">
+              <span>↺ Reiniciar</span>
+            </button>
+          </div>
+
+          <div class="speed-control">
+            <span>Velocidad:</span>
+            <input type="range" id="speed-slider" class="vapor-slider" min="150" max="1800" step="50" value="650">
+            <span id="speed-value">650ms</span>
+          </div>
+
+          <div id="step-counter-display" class="step-counter-badge">
+            0 Pasos
+          </div>
+        </div>
+
+        <!-- Visualizador Gráfico de la Pila Sintáctica -->
+        <div class="stack-viewer-card">
+          <div class="stack-viewer-header">
+            <span class="stack-viewer-title">Visualización Gráfica de la Pila Sintáctica:</span>
+            <span id="stack-count-badge" class="badge badge-end">0 elem</span>
+          </div>
+          <div id="visual-stack-elements" class="stack-elements-wrapper">
+            <!-- Se llena dinámicamente con tokens animados -->
+          </div>
+        </div>
+
+        <!-- Tabla de Trazabilidad Paso a Paso -->
+        <div class="form-group">
+          <label class="form-label">Registro de Trazabilidad del Analizador:</label>
+          <div class="trace-table-container">
+            <table class="vapor-trace-table">
+              <thead>
+                <tr>
+                  <th style="width: 80px;">Paso #</th>
+                  <th style="width: 25%;">Pila ($)</th>
+                  <th style="width: 25%;">Entrada Pendiente ($)</th>
+                  <th>Acción / Producción Aplicada</th>
+                  <th style="width: 140px;">Celda M[A, a]</th>
+                </tr>
+              </thead>
+              <tbody id="trace-table-tbody">
+                <!-- Se llena dinámicamente paso a paso -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Banner de Veredicto Final Prominente -->
+        <div id="final-verdict-banner" class="verdict-banner hidden">
+          <!-- Se llena dinámicamente -->
+        </div>
+
+      </div>
+    </section>
+
+    <!-- Pie de Página y Créditos Académicos Oficiales -->
+    <footer class="vapor-footer">
+      <div class="academic-credits-card">
+        <div class="credits-institution">INSTITUTO TECNOLÓGICO DE PACHUCA</div>
+        <div class="credits-team">
+          Alumnos: <strong>Fernando Vidal Delgado (23200905)</strong> y <strong>Jordan Vicente Vite Gomez (23200908)</strong>
+        </div>
+        <div class="credits-advisor">
+          Catedrático: <strong>Mtro. Diego David Pérez Spíndola</strong>
+        </div>
+        <div class="credits-meta">
+          ASIGNATURA: LENGUAJES Y AUTÓMATAS I // ANALIZADOR SINTÁCTICO LL(1) // RETRO-FUTURIST VAPORWAVE EDITION
+        </div>
+      </div>
+    </footer>
+
+  </div>
+
+  <!-- Scripts Modulares -->
+  <script type="module" src="app.js"></script>
+</body>
+</html>
